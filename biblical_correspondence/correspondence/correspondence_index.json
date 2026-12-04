@@ -325,7 +325,7 @@
       "match_type": "thematic",
       "verified": false,
       "status": "unverified_reference",
-      "note": "出典で言えること（AI抜粋）：度には離散度（高さの度）と連続度（幅の度）の二種があり、連続度は光から陰・熱から冷への漸次の変化のようなもの。解釈（原文の言葉ではない）：対応の三層（天界・霊的・自然）が離散度であること、softmax の連続確率分布と構造的に合わないこと。三層＝離散度の結びつけは DLW 184-185 の抜粋では確かめていない（三天界と離散の関係は HH.38 を参照）。旧 id DLW.319 は番号違い：DLW 319 の実際の内容は「造られた宇宙の万物は用の点で人間を像として映す」で、度の話はない。",
+      "note": "出典で言えること（AI抜粋）：度には離散度（高さの度）と連続度（幅の度）の二種があり、連続度は光から陰・熱から冷への漸次の変化のようなもの。ラテン語でも言えること（AI抜粋）：離散度は「まったく別」で、「先・後・末のよう、目的・原因・結果のよう」（184）。これらの度を知らなければ三天界の違いも、霊的と自然的の違いも、したがって相応も知りえない（185）。確かめていない：「三天界そのものが離散度である」と言い切る一文（185 は度の知識が要るというところまで。HH.38 を参照）。解釈（原文の言葉ではない）：softmax の連続確率分布と構造的に合わないこと。旧 id DLW.319 は番号違い：DLW 319 の実際の内容は「造られた宇宙の万物は用の点で人間を像として映す」で、度の話はない。",
       "language": "en",
       "source": "Divine Love and Wisdom §184-185 (E. Swedenborg, public domain) — AI照合のみ、人の照合待ち",
       "previous_id": "DLW.319",
@@ -335,12 +335,16 @@
         "date": "2026-11-28",
         "by": "AI (Claude)",
         "method": "AIが公開テキストのページを開き、要約道具（WebFetch）経由で短い抜粋（1か所125字まで）と語の有無を確かめた。各段落を全文・一字ずつ照らしたものではない。verified の根拠にしない（AGENTS.md）。",
-        "sources": ["sacred-texts.com（訳者表記なし） DLW 151-200 / 301-350", "eswedenborg.com ラテン語本文（l10704、版名の記載なし） DLW 319"],
+        "sources": ["sacred-texts.com（訳者表記なし） DLW 151-200 / 301-350", "eswedenborg.com ラテン語本文（l10704、版名の記載なし） DLW 319 / 184 / 185"],
         "result": "renumbered",
         "found": [
           "DLW 319 (Latin heading): \"QUOD OMNIA UNIVERSI CREATI EX USIBUS SPECTATA REFERANT IN IMAGINE HOMINEM; ET QUOD ID TESTETUR QUOD DEUS SIT HOMO.\"",
           "DLW 319 に gradus / discreti / continui / altitudinis / latitudinis は見当たらない",
-          "DLW 184-185 に上記 text の抜粋あり（英訳のみ。ラテン語は未確認）"
+          "DLW 184-185 に上記 text の抜粋あり（英訳 sacred-texts.com）",
+          "DLW 184 (Latin heading): \"QUOD GRADUS DUPLICIS GENERIS SINT, GRADUS ALTITUDINIS ET GRADUS LATITUDINIS.\"",
+          "DLW 184 (Latin): \"Gradus discreti sunt prorsus alii\"; \"sunt sicut priora, posteriora et postrema, ac sicut finis, causa et effectus\"; continuous: \"prorsus sicut est lucis ad umbram, aut caloris ad frigus\"",
+          "DLW 185 (Latin): \"illa dimensio quae consistit ex gradibus discretis, vocatur altitudo\"; \"illa quae ex gradibus continuis, vocatur latitudo\"",
+          "DLW 185 (Latin): \"Absque cognitione horum Graduum, non sciri aliquid potest de discrimine inter tres Coelos\"; \"et prorsus nihil de discrimine inter spirituale et naturale, et inde nihil de correspondentia\""
         ],
         "notes": "旧 text にあった「degrees of kind」「三つの王国（鉱物・植物・動物）のように違う」は DLW 184-185 の抜粋では確かめていない。"
       }
@@ -356,7 +360,7 @@
       "match_type": "thematic",
       "verified": false,
       "status": "unverified_reference",
-      "note": "出典で言えること（AI抜粋）：高さの度（離散度）は同質で、目的・原因・結果のように一つが他から順に出る。連続度は光から陰への漸次の変化のようなもの。解釈（原文の言葉ではない）：これを「先・後・末」「垂直／水平」と言い換えること、因果が非可逆であること、softmax が水平的で対応と構造的に違うこと。旧 id DLW.321 は番号違い：DLW 321 の実際の内容は「霊界は外観が自然界とまったく同じ」（ラテン語・Rogers 訳・sacred-texts で一致）。",
+      "note": "出典で言えること（AI抜粋）：高さの度（離散度）は同質で、目的・原因・結果のように一つが他から順に出る。連続度は光から陰への漸次の変化のようなもの。本文（ラテン語）は「目的・原因・結果は先・後・末のように順に続く」とも言う。解釈（原文の言葉ではない）：これを「垂直／水平」と言い換えること、因果が非可逆であること、softmax が水平的で対応と構造的に違うこと。旧 id DLW.321 は番号違い：DLW 321 の実際の内容は「霊界は外観が自然界とまったく同じ」（ラテン語・Rogers 訳・sacred-texts で一致）。",
       "language": "en",
       "source": "Divine Love and Wisdom §189 (E. Swedenborg, public domain) — AI照合のみ、人の照合待ち",
       "previous_id": "DLW.321",
@@ -366,12 +370,14 @@
         "date": "2026-11-28",
         "by": "AI (Claude)",
         "method": "AIが公開テキストのページを開き、要約道具（WebFetch）経由で短い抜粋（1か所125字まで）と語の有無を確かめた。各段落を全文・一字ずつ照らしたものではない。verified の根拠にしない（AGENTS.md）。",
-        "sources": ["sacred-texts.com（訳者表記なし） DLW 151-200 / 301-350", "Rogers 訳（eswedenborg.com d10704）DLW 321", "eswedenborg.com ラテン語本文（l10704、版名の記載なし） DLW 321"],
+        "sources": ["sacred-texts.com（訳者表記なし） DLW 151-200 / 301-350", "Rogers 訳（eswedenborg.com d10704）DLW 321", "eswedenborg.com ラテン語本文（l10704、版名の記載なし） DLW 321 / 189"],
         "result": "renumbered",
         "found": [
           "DLW 321 (Latin): \"Sciendum est, quod Mundus spiritualis in externa apparentia sit prorsus similis Mundo naturali\"",
           "DLW 321 に gradus / discreti / continui / prius / posterius / ultimum は見当たらない",
-          "DLW 189 に上記 text の抜粋あり（英訳のみ。ラテン語は未確認）"
+          "DLW 189 に上記 text の抜粋あり（英訳 sacred-texts.com）",
+          "DLW 189 (Latin heading): \"QUOD GRADUS ALTITUDINIS SINT HOMOGENEI, AC UNUS AB ALTERO IN SERIE, SICUT SUNT FINIS, CAUSA ET EFFECTUS.\"",
+          "DLW 189 (Latin body): \"finis, causa et effectus sequantur in ordine sicut prius, posterius et postremum\""
         ],
         "notes": "「この因果は逆転しない」は DLW 189 の抜粋では確かめていない。"
       }
