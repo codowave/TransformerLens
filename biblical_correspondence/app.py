@@ -13,7 +13,7 @@ import anthropic
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from lexicon.lexicon_router import router as lexicon_router
 from lexicon.biblical_lexicon import verify_verse, lookup_verse, lookup_word
@@ -287,6 +287,13 @@ class ChatRequest(BaseModel):
 class VerseRequest(BaseModel):
     verse_text: str
 
+    @field_validator("verse_text")
+    @classmethod
+    def _not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("聖句テキストが空です")
+        return v
+
 
 async def stream_response(request: ChatRequest):
     """Claude API からストリーミングレスポンスを生成"""
@@ -335,13 +342,24 @@ VERSE_SYSTEM = """あなたはスウェーデンボルグの相応の原理に�
 典拠（AC/HH/DLW/AE番号）を引用し、最後に価値変換の圧縮一行を出してください。"""
 
 
+def _match_dictionary_entries(text: str) -> list[dict]:
+    """聖句に含まれる語の辞典エントリを返す。
+
+    見出し語は「闇・暗黒」のように「・」で別表記を並べているため、
+    いずれかの表記が本文に含まれていれば一致とする（単純な部分文字列照合）。
+    """
+    matched = []
+    for e in DICTIONARY["entries"]:
+        variants = [v.strip() for v in e.get("word", "").split("・") if v.strip()]
+        if any(v in text for v in variants):
+            matched.append(e)
+    return matched
+
+
 async def stream_verse_response(request: VerseRequest):
     verse_text = request.verse_text
 
-    matched_entries = [
-        e for e in DICTIONARY["entries"]
-        if e.get("word") and e["word"] in verse_text
-    ]
+    matched_entries = _match_dictionary_entries(verse_text)
 
     words_data = [
         {
@@ -366,17 +384,22 @@ async def stream_verse_response(request: VerseRequest):
 
     messages = [{"role": "user", "content": f"聖句：\n{verse_text}"}]
 
-    async with client_ai.messages.stream(
-        model="claude-opus-4-6",
-        max_tokens=2048,
-        thinking={"type": "adaptive"},
-        system=[{"type": "text", "text": system_text, "cache_control": {"type": "ephemeral"}}],
-        messages=messages,
-    ) as stream:
-        async for event in stream:
-            if event.type == "content_block_delta":
-                if event.delta.type == "text_delta":
-                    yield f"data: {json.dumps({'type': 'text', 'text': event.delta.text}, ensure_ascii=False)}\n\n"
+    try:
+        async with client_ai.messages.stream(
+            model="claude-opus-4-6",
+            max_tokens=2048,
+            thinking={"type": "adaptive"},
+            system=[{"type": "text", "text": system_text, "cache_control": {"type": "ephemeral"}}],
+            messages=messages,
+        ) as stream:
+            async for event in stream:
+                if event.type == "content_block_delta":
+                    if event.delta.type == "text_delta":
+                        yield f"data: {json.dumps({'type': 'text', 'text': event.delta.text}, ensure_ascii=False)}\n\n"
+    except Exception:
+        # 語カードは送信済みなので、接続を切らずに失敗を画面へ伝える
+        log.exception("聖句の読解生成に失敗")
+        yield f"data: {json.dumps({'type': 'error', 'message': '読解の生成に失敗しました。時間をおいて再度お試しください。'}, ensure_ascii=False)}\n\n"
     yield "data: [DONE]\n\n"
 
 

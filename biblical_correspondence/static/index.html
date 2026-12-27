@@ -716,6 +716,19 @@
     const output = document.getElementById('verse-output');
     output.innerHTML = '<div style="text-align:center;padding:20px;"><div class="typing-indicator" style="display:inline-flex;"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>';
 
+    let readingEl = null;
+    let fullReading = '';
+    let carry = '';
+    let initialized = false;
+    // 語カードを描画済みなら読解欄にエラーを出し、未描画なら出力全体を置き換える
+    const showVerseError = (message) => {
+      if (readingEl) {
+        readingEl.textContent = (fullReading ? fullReading + '\n\n' : '') + '⚠ ' + message;
+      } else {
+        output.innerHTML = `<p style="padding:20px;color:#c00">${escapeHtml(message)}</p>`;
+      }
+    };
+
     try {
       const response = await fetch('/api/verse', {
         method: 'POST',
@@ -729,11 +742,6 @@
       if (!response.body) {
         throw new Error('Response body is empty');
       }
-
-      let readingEl = null;
-      let fullReading = '';
-      let carry = '';
-      let initialized = false;
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -751,7 +759,9 @@
             if (data === '[DONE]') break;
             try {
               const msg = JSON.parse(data);
-              if (msg.type === 'words') {
+              if (msg.type === 'error') {
+                showVerseError(msg.message || 'エラーが発生しました。');
+              } else if (msg.type === 'words') {
                 if (!initialized) { output.innerHTML = ''; initialized = true; }
                 const wordsSection = document.createElement('div');
                 if (msg.words.length > 0) {
@@ -792,7 +802,7 @@
         }
       }
     } catch (err) {
-      output.innerHTML = '<p style="padding:20px;color:#c00">エラーが発生しました。再度お試しください。</p>';
+      showVerseError('エラーが発生しました。再度お試しください。');
     }
 
     isVerseStreaming = false;
