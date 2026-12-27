@@ -13,7 +13,7 @@ import anthropic
 from fastapi import FastAPI
 from fastapi.responses import StreamingResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from lexicon.lexicon_router import router as lexicon_router
 from lexicon.biblical_lexicon import verify_verse, lookup_verse, lookup_word
@@ -284,6 +284,17 @@ class ChatRequest(BaseModel):
     history: list[dict] = []
 
 
+class VerseRequest(BaseModel):
+    verse_text: str
+
+    @field_validator("verse_text")
+    @classmethod
+    def _not_blank(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("聖句テキストが空です")
+        return v
+
+
 async def stream_response(request: ChatRequest):
     """Claude API からストリーミングレスポンスを生成"""
     messages = request.history.copy()
@@ -322,6 +333,92 @@ async def stream_response(request: ChatRequest):
                     # SSE 形式で送信
                     yield f"data: {json.dumps({'text': event.delta.text}, ensure_ascii=False)}\n\n"
         yield "data: [DONE]\n\n"
+
+
+VERSE_SYSTEM = """あなたはスウェーデンボルグの相応の原理に精通した霊的案内人です。
+ユーザーが入力した聖句の霊的読解を日本語で行ってください。
+
+この聖句に含まれる語の相応を辞典から参照し、字義→内意→価値変換の順で全体の霊的読解を日本語で生成してください。
+典拠（AC/HH/DLW/AE番号）を引用し、最後に価値変換の圧縮一行を出してください。
+
+【典拠と断定に関する厳守事項】
+根拠として与えられるのは、このあとに示される辞典データだけです（示されない場合、与えられた根拠はありません）。
+- 引用してよい典拠（AC/HH/DLW/AE番号）は、辞典データの「典拠」に記載されたものに限る。記憶で番号を補ってはならない。
+- 辞典データに無い語や内容は、「辞典に該当なし」と明示したうえで、「相応の原理に従うと〜と読める」等の推論的表現で述べる。
+  スウェーデンボルグがそう述べている、という形で断定してはならない。
+- 「辞典に見つからない」と「スウェーデンボルグが言及していない」は異なる。
+  辞典に無いことを理由に「スウェーデンボルグはこの語について述べていない」と断定してはならない。
+- 辞典データに基づく部分と、相応の原理からの推論部分を、読解の中で区別して書く。"""
+
+
+def _match_dictionary_entries(text: str) -> list[dict]:
+    """聖句に含まれる語の辞典エントリを返す。
+
+    見出し語は「闇・暗黒」のように「・」で別表記を並べているため、
+    いずれかの表記が本文に含まれていれば一致とする（単純な部分文字列照合）。
+    """
+    matched = []
+    for e in DICTIONARY["entries"]:
+        variants = [v.strip() for v in e.get("word", "").split("・") if v.strip()]
+        if any(v in text for v in variants):
+            matched.append(e)
+    return matched
+
+
+async def stream_verse_response(request: VerseRequest):
+    verse_text = request.verse_text
+
+    matched_entries = _match_dictionary_entries(verse_text)
+
+    words_data = [
+        {
+            "word": e["word"],
+            "spiritual": e.get("spiritual", ""),
+            "value_shift": e.get("value_shift", ""),
+            "reference": e.get("reference", ""),
+            "category": e.get("category", ""),
+        }
+        for e in matched_entries
+    ]
+    yield f"data: {json.dumps({'type': 'words', 'words': words_data}, ensure_ascii=False)}\n\n"
+
+    if matched_entries:
+        dict_context = "\n".join(
+            f"◆ {e['word']}: 霊的内意={e.get('spiritual','')}, 価値変換={e.get('value_shift','')}, 典拠={e.get('reference','')}"
+            for e in matched_entries
+        )
+        system_text = f"{VERSE_SYSTEM}\n\n【該当する辞典データ】\n{dict_context}"
+    else:
+        system_text = f"{VERSE_SYSTEM}\n\n（この聖句に辞典登録語は見つかりませんでした。辞典に無い語の相応は断定せず、「辞典に該当なし」と明示したうえで推論として述べ、典拠番号は挙げないでください）"
+
+    messages = [{"role": "user", "content": f"聖句：\n{verse_text}"}]
+
+    try:
+        async with client_ai.messages.stream(
+            model="claude-opus-4-6",
+            max_tokens=2048,
+            thinking={"type": "adaptive"},
+            system=[{"type": "text", "text": system_text, "cache_control": {"type": "ephemeral"}}],
+            messages=messages,
+        ) as stream:
+            async for event in stream:
+                if event.type == "content_block_delta":
+                    if event.delta.type == "text_delta":
+                        yield f"data: {json.dumps({'type': 'text', 'text': event.delta.text}, ensure_ascii=False)}\n\n"
+    except Exception:
+        # 語カードは送信済みなので、接続を切らずに失敗を画面へ伝える
+        log.exception("聖句の読解生成に失敗")
+        yield f"data: {json.dumps({'type': 'error', 'message': '読解の生成に失敗しました。時間をおいて再度お試しください。'}, ensure_ascii=False)}\n\n"
+    yield "data: [DONE]\n\n"
+
+
+@app.post("/api/verse")
+async def verse(request: VerseRequest):
+    return StreamingResponse(
+        stream_verse_response(request),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @app.post("/api/chat")
